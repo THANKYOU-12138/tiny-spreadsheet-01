@@ -1,5 +1,5 @@
 import{readdirSync as rd,readFileSync as rf,mkdirSync as mk,writeFileSync as wf}from'node:fs';
-const IN=process.env.MAKEFUN_INPUT_DIR??'/input',OU=process.env.MAKEFUN_OUTPUT_DIR??'/output';
+const{MAKEFUN_INPUT_DIR:IN,MAKEFUN_OUTPUT_DIR:OU}=process.env;
 const TK=/\s*(?:(\d+(?:\.\d+)?)|"((?:[^"]|"")*)"|(\$?[A-Z]\$?\d+(?::\$?[A-Z]\$?\d+)?)|([A-Za-z_][A-Za-z0-9_.]*)|([<>=]{1,2}|[-+*/^&%(),]))/y;
 const NT=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(%?)\s*$/;
 const BP={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'&':2,'+':3,'-':3,'*':4,'/':4,'^':5};
@@ -16,11 +16,11 @@ function tn(v){const k=rk(v);if(k==0)return v;if(k<0)return 0;if(k==2)return v?1
 function tt(v){const k=rk(v);if(k==1)return v;if(k<0)return '';if(k==2)return v?'TRUE':'FALSE';return ''+Number(v.toPrecision(15))}
 function tb(v){const k=rk(v);if(k==2)return v;if(k<0)return false;if(k==0)return v!==0;const u=v.toUpperCase();return u=='TRUE'?true:u=='FALSE'?false:T('#VALUE!')}
 function fin(x){if(!isFinite(x))T('#NUM!');return x}
-function ord(a,b){if(a==null&&b==null)return 0;a=ms(a,b);b=ms(b,a);const x=rk(a),y=rk(b);if(x!==y)return x<y?-1:1;const u=x==1?a.toLowerCase():+a,w=x==1?b.toLowerCase():+b;return u<w?-1:u>w?1:0}
+function ord(a,b){a=ms(a,b);b=ms(b,a);const x=rk(a),y=rk(b);if(x!==y)return x<y?-1:1;const u=x==1?a.toLowerCase():+a,w=x==1?b.toLowerCase():+b;return u<w?-1:u>w?1:0}
 function vl(c,r){const x=G.get(r*32+c);if(!x)return null;if(x[4]!=undefined)return R(x[4]);try{x[4]=ev(x[3]);if(x[4]===null)x[4]=0}catch(e){x[4]=e&&e.e?e:{e:'#VALUE!'};throw x[4]}return x[4]}
 function rw(c,r){try{return vl(c,r)}catch(e){return e}}
 function co(q){const o=[];for(let r=q[2];r<=q[4];r++)for(let c=q[1];c<=q[3];c++)o.push(rw(c,r));return o}
-function Q(n){return n[0]==1||n[0]==2?n:0}
+function Q(n){return n[0]>0&&n[0]<3?n:0}
 function nm(a){const o=[];for(const n of a){const q=Q(n);if(q){for(const v of co(q)){R(v);if(typeof v=='number')o.push(v)}}else o.push(tn(ev(n)))}return o}
 function lk(v,l,m){let f=-1;for(let k=0;k<l.length;k++){const x=l[k];if(rk(x)!==rk(v))continue;const o=ord(x,v);if(m==0){if(o===0)return k}else if(m==1?o<=0:o>=0)f=k;else break}return f}
 function sd(a,l){const t=tt(ev(a[0]));const n=a[1]?an(a[1]):1;if(n<0)T('#VALUE!');return l?t.slice(0,n):n==0?'':t.slice(-n)}
@@ -47,7 +47,7 @@ DAY:a=>pt(a,2)};
 function ev(n){const k=n[0];
 if(k==0)return n[1];
 if(k==1)return vl(n[1],n[2]);
-if(k==2||k==3)T(k==2?'#VALUE!':'#NAME?');
+if(k>1&&k<4)T(k==2?'#VALUE!':'#NAME?');
 if(k==4){const v=ev(n[2]);if(n[1]=='+')return v;const x=tn(v);return x==0?0:-x}
 if(k==5)return tn(ev(n[1]))/100;
 if(k==6){const f=FN[n[1]];if(!f)T('#NAME?');const r=AR[n[1]];if(r&&(n[2].length<(r/10|0)||n[2].length>r%10))T('#VALUE!');return f(n[2])}
@@ -70,7 +70,7 @@ if(w=='TRUE'||w=='FALSE')return[0,w=='TRUE'];
 return[3,w]}
 if(io('(')){adv();const a=ex(1);if(!io(')'))throw 0;adv();return a}
 throw 0}
-for(const id of rd(IN).sort()){
+for(const id of rd(IN)){
 G=new Map();
 const L=rf(IN+'/'+id+'/workbook.txt','utf8').split('\n');
 for(const line of L){
@@ -87,6 +87,6 @@ for(const f of F){const o=[];for(const q of f[5])for(const g of F)if(g[0]>=q[0]&
 const st=new Set();
 for(const f of F){st.clear();const go=y=>y==f||!st.has(y)&&(st.add(y),y[7].some(go));if(f[7].some(go))f[4]={e:'#CIRC!'}}
 let w='';
-for(const x of F){const v=rw(x[0],x[1]),k=rk(v);w+=x[6]+'\t'+(k<0?v==null?'0':v.e:k==2?v?'TRUE':'FALSE':k==1?JSON.stringify(v):''+v)+'\n'}
+for(const x of F){const v=rw(x[0],x[1]),k=rk(v);w+=x[6]+'\t'+(k<0?v?.e??'0':k==2?v?'TRUE':'FALSE':k==1?JSON.stringify(v):''+v)+'\n'}
 mk(OU+'/'+id,{recursive:true});
 wf(OU+'/'+id+'/values.txt',w);}
